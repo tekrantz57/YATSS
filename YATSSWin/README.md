@@ -367,6 +367,10 @@ progress. A lost connection, rejected clear, or timeout is reported as
 unconfirmed; retry rather than assuming the counters were reset. The app uses
 unique echoed unknown-command markers around the existing protocol-5 clear and
 status acknowledgement, without changing controller firmware or sensor timing.
+Known limitation: a sensor report generated after the controller clears its
+counters but before the ending marker arrives is also suppressed. If no later
+event occurs, the display can remain at zero despite a post-clear event. Use the
+raw serial log to inspect those frames during diagnostic experiments.
 
 ## Track Power
 

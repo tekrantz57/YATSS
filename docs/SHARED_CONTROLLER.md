@@ -67,10 +67,13 @@ outside diagnostics. Pin maps and relay polarity have not changed.
   on exit. Capture changes discard queued edges and clear debounce baselines
   without restarting sequences. See [Practice sensor arming](PRACTICE_SENSOR_ARMING.md).
 
-- Diagnostics counts all transitions in the ISR but coalesces transport updates
-  to the latest changed state per lane. This was the ESP32 behavior and now
-  applies to UNO Q. Counts are retained even if several transitions occur between
-  display updates; diagnostics are not a full raw-transition archive.
+- Diagnostics increments the raw count for each ISR capture call and coalesces
+  transport updates to the latest changed state per lane. On ESP32 the pin is
+  read in the CHANGE handler, without comparing it to the prior reading, so the
+  count alone does not prove distinct physical transitions. Counts are retained
+  in the controller across coalesced updates, but diagnostics are not a full
+  raw-transition archive. Windows can suppress a post-clear report while the
+  clear barrier is pending; see the Windows README for that limitation.
 - Entering/leaving diagnostics flushes pending race edges and clears timing
   baselines, so events cannot cross mode boundaries. A timestamp of zero is a
   valid debounce baseline. Unsigned 32-bit arithmetic handles clock wrap.
@@ -160,8 +163,9 @@ describe the previous firmware, not a completed bench test of this refactor.
 GitHub [run 37996620059](https://github.com/tekrantz57/YATSS/actions/runs/37996620059)
 passed all seven jobs for commit `291ceb5`: Windows solution/tests, Linux native
 controller behavior, generated-source checks, and all five firmware builds.
-The latest local Windows solution and test suite also pass, including the new
-second-based heat durations. Those uncommitted changes have not run on GitHub.
+At that time, the local Windows solution and test suite also passed, including
+the then-uncommitted second-based heat durations; those changes had not yet run
+on GitHub. This is a historical observation, not current CI status.
 
 The added Windows/MSVC native-test step still needs its first GitHub run after
 push. The local Visual Studio C++ setup was repaired by adding MSVC x64/x86

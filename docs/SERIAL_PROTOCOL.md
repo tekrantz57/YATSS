@@ -98,9 +98,12 @@ DIAG:RELAY:<lane>:<PULSING|RESTORED>:<power-mask>:<millis>*XX
 
 The two masks are two-digit hexadecimal values. A set sensor bit means the
 active-low input is currently low. A set power bit means track power is enabled
-for that lane. Sensor transition counts include both active and clear changes;
-accepted-edge counts include active transitions that pass the configured
-controller debounce. `dropped` is the cumulative controller edge-queue
+for that lane. The diagnostic transition count increments once per capture call
+in the ISR, including calls that read either active or clear. On ESP32, the
+handler reads the pin after the CHANGE interrupt and does not verify that the
+level differs from the prior read. Thus the count is not independent proof of
+distinct physical transitions. Accepted-edge counts include active reads that
+pass the configured controller debounce. `dropped` is the cumulative controller edge-queue
 overflow count since boot.
 
 ## Windows To Controller
@@ -176,9 +179,9 @@ DIAG:CLEAR*XX
 DIAG:RELAY:PULSE:<zero-based-lane>:<milliseconds>*XX
 ```
 
-`DIAG:START` suppresses normal `EDGE` frames and changes the sensor interrupts
-to report both signal transitions. `DIAG:CLEAR` resets the per-lane transition
-counts. Relay pulses must be from 1 through 2000 milliseconds and can only cut
+`DIAG:START` suppresses normal `EDGE` frames and enables diagnostic capture of
+both signal directions. `DIAG:CLEAR` resets per-lane transition and accepted
+counts and their diagnostic debounce baselines. Relay pulses must be from 1 through 2000 milliseconds and can only cut
 power; the controller restores the previous power mask when the pulse expires.
 Only one relay pulse can run at a time. Any explicit track-power command cancels
 an active pulse and becomes authoritative, preventing a delayed restoration.
