@@ -176,7 +176,7 @@ cutoff; normally open contacts do not protect against welded contacts.
 | Windows x64 | Primary supported application environment |
 | Wine on x64 Linux | Experimental; app and mapped COM-port heartbeats verified |
 | Wine on ARM64 Linux | Experimental; ARM64 app, redirected UI, and mapped COM-port heartbeats exercised on Rock5B |
-| Wine on Arduino UNO Q | Experimental; App Lab STM32 controller and localhost TCP transport passed an overnight demo-lap soak test |
+| Wine on Arduino UNO Q | Experimental; prior overnight demo soak passed. A November 2026 development build produced Wine/.NET crashes with a normal launch and passed a 24-hour simulated-lap run with modified launch settings. See [validation results](docs/SOFTWARE_VALIDATION.md#georgena-arm64-wine-simulated-lap-soak). |
 
 Under Wine, map the Linux serial device to a Wine COM port and select that COM
 port in YATSS. Directly entering `/dev/ttyUSB0` in the Windows application is

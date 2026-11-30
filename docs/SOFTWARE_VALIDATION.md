@@ -144,6 +144,29 @@ indiscriminately stop a wineserver used by a real event.
 
 ## Verified Runs
 
+### Georgena ARM64 Wine simulated-lap soak
+
+On November 30, 2026, the operator reported that the self-contained
+`YATSS-win-arm64-024a24d.zip` build had run simulated laps for about 24 hours
+on Georgena (Arduino UNO Q, ARM64 Debian, Wine 10.0) without a reported fault.
+The lanes showed approximately 14,000 to 19,000 laps each. A process check at
+6:46 p.m. Eastern showed YATSS still running after approximately 24 hours and
+30 minutes. The package uses .NET 10.0.15. It was launched with:
+
+```bash
+DOTNET_gcServer=0 DOTNET_gcConcurrent=0 taskset -c 0 wine YATSSWin.exe
+```
+
+Earlier runs of this build produced Wine stack overflows followed by fatal
+CoreCLR `SuspendThread` errors, including with the UNO Q controller connected
+and the window untouched. A Wine debug log also recorded a stack overflow before
+the fatal error. The successful run changed all three settings together, so it
+does not identify which setting affected the outcome or establish the cause.
+The operator plans to repeat with both GC settings retained and `taskset`
+removed, then vary the GC settings one at a time. Record the exact command,
+build, duration, lap counts and any errors for each comparison. This is a
+simulated-lap software soak, not physical sensor or relay validation.
+
 October 14, 2026, before archive-browser additions: all nine suites passed in both self-contained packages for
 build `v0.20.0-beta.2-13-ged2ef62-dirty`, using .NET 10.0.12:
 
