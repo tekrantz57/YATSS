@@ -13,6 +13,11 @@ The C3 RMT adapter uses a 48-symbol block; see [Espressif's RMT documentation](h
 
 ## Before connecting
 
+If GPIO hold acquisition or release fails during startup or a mode change,
+the fixture prints the GPIO, failed API and error code. It blocks further
+output commands until restart. Keep the signal disconnected, resolve the
+fault and restart before trusting any run. A held output may retain its level.
+
 Keep both boards unplugged and the track and relay power disconnected. Confirm
 Nano lane 1 is D2. Remove the H11L1 pin 4 output connection from D2; do not
 drive D2 while any sensor output, other driver, or higher-voltage pull-up is

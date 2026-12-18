@@ -4,7 +4,7 @@
 
 YATSS is an open-source slot-car lap timing and race-control system. A Windows
 race board handles lap scoring, qualifying, heat rotation, reports, backups,
-and operator workflow. An ESP32 or the integrated UNO Q microcontroller
+and operator workflow. An ESP32, an experimental Pico 2 W or the integrated UNO Q microcontroller
 timestamps sensor edges and controls up to eight lane-power relays.
 
 > **Have a different microcontroller?** The supported-board list is a starting
@@ -19,6 +19,9 @@ timestamps sensor edges and controls up to eight lane-power relays.
 >
 > **Public beta:** `v0.25.0-beta.3` is intended for evaluation, demo races, and
 > careful bench testing. YATSS has no production track installations yet.
+
+For the development branch, see the [current priorities](TODO.md) and
+[December project review and test plan](docs/PROJECT_REVIEW_2026-12-18.md).
 
 [![YATSS running the second heat of a demo race](docs/images/yatss-demo-race-heat-2.png)](docs/images/yatss-demo-race-heat-2.png)
 

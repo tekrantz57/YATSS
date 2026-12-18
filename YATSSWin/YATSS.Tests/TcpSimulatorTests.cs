@@ -218,14 +218,18 @@ internal static class TcpSimulatorTests
         serial.DiagnosticReceived += RecordDiagnostic;
         simulator.InjectStaleBeforeClearBarrier = true;
         serial.ClearDiagnosticCounts();
-        await Wait(_ => clearEvents.Any(item => item is ControllerDiagnosticSensor { TransitionCount: 1 }),
+        await Wait(_ => clearEvents.Any(item => item is ControllerDiagnosticSensor { TransitionCount: 3 }),
             "post-clear sensor report received");
         var clearItems = clearEvents.ToArray();
-        Check(!clearItems.Any(item => item is ControllerDiagnosticSensor { TransitionCount: 9999 }),
-            "pre-barrier in-transit sensor reports are suppressed");
+        var sensors = clearItems.OfType<ControllerDiagnosticSensor>().ToArray();
+        Check(sensors.Length == 3 &&
+              sensors.Any(s => s is { LaneIndex: 1, TransitionCount: 2, AcceptedEdgeCount: 1, Active: false }) &&
+              sensors.Any(s => s is { LaneIndex: 2, TransitionCount: 1 }) &&
+              sensors.Last() is { LaneIndex: 3, TransitionCount: 3 },
+            "only latest per-lane reports after CLEAR status survive, including quiet lanes");
         Check(Array.FindIndex(clearItems, item => item is ControllerDiagnosticClear { Succeeded: true }) >= 0 &&
               Array.FindIndex(clearItems, item => item is ControllerDiagnosticClear { Succeeded: true }) <
-              Array.FindIndex(clearItems, item => item is ControllerDiagnosticSensor { TransitionCount: 1 }),
+              Array.FindIndex(clearItems, item => item is ControllerDiagnosticSensor),
             "clear barrier precedes the first post-clear sensor report");
         simulator.InjectStaleBeforeClearBarrier = false;
         while (clearEvents.TryDequeue(out _)) { }

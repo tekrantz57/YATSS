@@ -157,9 +157,18 @@ public sealed class TcpControllerSimulator : IAsyncDisposable
         Log("RX " + body);
         if (body.StartsWith("YATSS_CLEAR_", StringComparison.Ordinal) && InjectStaleBeforeClearBarrier)
         {
-            Send($"DIAG:SENSOR:1:ACTIVE:9999:9999:{Now}");
+            bool beforeClear = body.StartsWith("YATSS_CLEAR_PRE_", StringComparison.Ordinal);
+            if (beforeClear)
+                Send($"DIAG:SENSOR:1:ACTIVE:9999:9999:{Now}");
+            else
+            {
+                // After CLEAR's STATUS, before the end marker. No later update on these lanes.
+                Send($"DIAG:SENSOR:1:ACTIVE:1:1:{Now}");
+                Send($"DIAG:SENSOR:2:ACTIVE:1:1:{Now}");
+                Send($"DIAG:SENSOR:1:CLEAR:2:1:{Now}");
+            }
             Send("ERR:UNKNOWN_COMMAND:" + body);
-            Send($"DIAG:SENSOR:1:ACTIVE:1:1:{Now}");
+            Send(beforeClear ? $"DIAG:SENSOR:1:ACTIVE:9998:9998:{Now}" : $"DIAG:SENSOR:3:ACTIVE:3:1:{Now}");
             return;
         }
         switch (body)

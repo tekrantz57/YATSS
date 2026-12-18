@@ -592,6 +592,33 @@ LapUpdate rawLockoutCounted = rawLockoutRace.Process(new LapEdge(0, 3, 2600));
 Assert(rawLockoutCounted.Kind == LapUpdateKind.Counted, "edge after raw lockout and minimum lap should count");
 Assert(rawLockoutCounted.LapMilliseconds == 1600, "counted lap should still measure from the last accepted lap baseline");
 
+LapRace gapRace = new(new LapRaceOptions(1000, 600000, 155, 500));
+gapRace.Process(new LapEdge(0, 1, 1000));
+LapUpdate gapCrossing = gapRace.Process(new LapEdge(0, 3, 3000));
+Assert(gapCrossing is { Kind: LapUpdateKind.MissedFrame, MissedFrames: 1, LapMilliseconds: null,
+    FastestLapEligible: false, ImprovedLaneBest: false } && gapRace.GetLane(0).getCount() == 1 &&
+    gapRace.GetLane(0).best_time == int.MaxValue, "a gap counts one crossing without a fabricated time");
+QualifyingController gapQualifier = new();
+gapQualifier.Configure(new[] { "Gap", "Next" }, 0, 30);
+Assert(gapQualifier.Start(0) && gapQualifier.CompleteCurrent(gapRace.GetLaneSnapshots()[0].Laps, 30000),
+    "qualifying can complete with only a gap crossing");
+gapQualifier.ApproveLastDistance(0, "observed");
+var gapResult = gapQualifier.GetRankedResults().Single();
+Assert(gapResult.BestLapMilliseconds == null && gapResult.Laps.Single().LapMilliseconds == null &&
+    gapResult.Distance is { CompletedLaps: 1, EstimatedPartialHundredths: null },
+    "untimed crossing preserves qualifying distance without a ranking time or pace estimate");
+Assert(gapRace.Process(new LapEdge(0, 4, 6000)) is { LapMilliseconds: 3000, FastestLapEligible: true },
+    "next clean interval uses the observed crossing");
+Assert(gapRace.Process(new LapEdge(0, 6, 6100)).Kind == LapUpdateKind.RawIgnored &&
+    gapRace.Process(new LapEdge(0, 7, 6700)).Kind == LapUpdateKind.TooFast &&
+    gapRace.Process(new LapEdge(0, 8, 8000)) is { Kind: LapUpdateKind.MissedFrame, LapMilliseconds: null } &&
+    gapRace.GetLane(0).best_time == 3000, "lockout and minimum lap rejection cannot hide a gap");
+gapRace.Process(new LapEdge(0, 10, 8100));
+gapRace.ResetLane(0);
+gapRace.Process(new LapEdge(0, uint.MaxValue, 9000));
+Assert(gapRace.Process(new LapEdge(0, 0, 11000)).LapMilliseconds == 2000,
+    "reset drops pending gaps and contiguous sequence rollover remains timed");
+
 LapRace hundredFootRace = new(new LapRaceOptions(1000, 600000, 100.0));
 Assert(
     Math.Abs(hundredFootRace.CalculateMilesPerHour(10000) - 6.8166325835) < 0.000001,
@@ -1102,7 +1129,10 @@ reportHeat.Configure(
                 new QualifyingLapRecord(2, 1900, 6400)
             }
         },
-        new QualifyingResult("Grace", 1, 2100)
+        new QualifyingResult("Grace", 1, null)
+        {
+            Laps = new[] { new QualifyingLapRecord(1, null, 5300) }
+        }
     });
 Assert(reportHeat.Start(0), "report heat should start");
 Assert(reportHeat.Pause(1000), "paused heat should allow lap adjustment");
@@ -1147,8 +1177,13 @@ try
 
     using JsonDocument archive = JsonDocument.Parse(File.ReadAllText(exports.Json!));
     Assert(
-        archive.RootElement.GetProperty("schemaVersion").GetInt32() == RaceArchiveWriter.CurrentSchemaVersion,
+        archive.RootElement.GetProperty("schemaVersion").GetInt32() == 5,
         "JSON archive should declare its schema version");
+    Assert(archive.RootElement.GetProperty("race").GetProperty("qualifyingResults")[1]
+            .GetProperty("laps")[0].GetProperty("lapMilliseconds").ValueKind == JsonValueKind.Null &&
+        File.ReadAllText(exports.QualifyingCsv!).Contains(",1,,5300,false", StringComparison.Ordinal) &&
+        File.ReadAllText(exports.Html).Contains("Untimed", StringComparison.Ordinal),
+        "untimed qualifying crossings retain elapsed time and never mark a null time as best");
     Assert(
         archive.RootElement.GetProperty("race").GetProperty("laps").GetArrayLength() == 3,
         "JSON archive should contain accepted heat laps");

@@ -10,6 +10,9 @@ struct FakeSymbol {
   bool level0 = false, level1 = false;
 };
 
+#include "FakeC3Driver.h"
+#include "../../YATSSPulseTest/C3RmtOutput.h"
+
 struct Fake {
   uint32_t clock = 0;
   bool prepared = false, finished = false;
@@ -23,6 +26,24 @@ struct Fake {
 };
 
 int main() {
+  // Acquire and release at boot, then acquire and release at mode change.
+  for (failCall = 0; failCall <= 4; ++failCall) {
+    holdCall = reports = 0;
+    Fake output;
+    const uint8_t pins[] = {4};
+    C3RmtOutput<Fake> adapter(output, pins);
+    DragPulse::PulsePlan idle;
+    assert(idle.build(100, true));
+    bool ready = adapter.prepare(idle, 0);
+    assert(ready == (failCall == 0 || failCall > 2));
+    if (ready) assert(adapter.shutdown() == (failCall == 0));
+    if (!failCall) {
+      assert(reports == 0 && holdCall == 4 && adapter.prepare(idle, 0));
+    } else {
+      assert(!adapter.prepare(idle, 0) && !adapter.fire() && !adapter.setLevel(true));
+      assert(!adapter.shutdown() && reports == 1 && holdCall == failCall);
+    }
+  }
   ManualLevel<FakeSymbol> rejected;
   bool abortOnReject = false;
   assert(!rejected.set(true, [](FakeSymbol*) { return false; },

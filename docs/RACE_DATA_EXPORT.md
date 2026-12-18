@@ -141,7 +141,7 @@ otherwise, and the file is UTF-8 without a byte-order mark.
 
 | Property | Meaning |
 | --- | --- |
-| `schemaVersion` | Integer contract version. Current development exports use `4`; earlier exports used `1` through `3`. |
+| `schemaVersion` | Integer contract version. Current development exports use `5`. Earlier exports used `1` through `4`. |
 | `applicationVersion` | YATSS assembly version that produced the archive. |
 | `exportedAt` | ISO 8601 timestamp with UTC offset for archive creation. |
 | `race` | Complete race-report object described below. |
@@ -209,6 +209,12 @@ Each qualifying lap contains `lapNumber`, `lapMilliseconds`, and
 `sessionElapsedMilliseconds`. The elapsed value is measured as active time from
 the start of that racer's qualifying session to the recorded crossing,
 excluding track calls.
+
+Starting with schema 5, a counted qualifying crossing after missing controller
+frames has `lapMilliseconds: null`. Preserve its lap number and elapsed time
+when computing distance. Exclude it from fastest laps and pace estimates.
+Earlier numeric qualifying times remain valid. HTML labels the crossing
+`Untimed`.
 
 ### Final Racer Result
 
@@ -282,8 +288,9 @@ totals.
 
 ### Qualifying CSV
 
-One row is written for every accepted qualifying lap. A qualifier with no valid
-lap still receives one row with blank lap fields. Columns are `RaceName`,
+One row is written for every accepted qualifying lap. An untimed crossing keeps
+its lap number and elapsed time with blank `LapMilliseconds` and `IsBestLap=false`.
+A qualifier with no counted crossing receives one row with blank lap fields. Columns are `RaceName`,
 `Position`, `OriginalOrder`, `LaneNumber`, `LaneName`, `Racer`,
 `ConfiguredDurationSeconds`, `ElapsedMilliseconds`, `LapNumber`,
 `LapMilliseconds`, `SessionElapsedMilliseconds`, and `IsBestLap`.

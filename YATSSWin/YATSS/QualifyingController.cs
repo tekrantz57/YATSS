@@ -11,7 +11,7 @@ namespace YATSS
 
     public sealed record QualifyingLapRecord(
         int LapNumber,
-        int LapMilliseconds,
+        int? LapMilliseconds,
         int SessionElapsedMilliseconds);
 
     public sealed record QualifyingResult(
@@ -172,17 +172,14 @@ namespace YATSS
             lock (_gate)
             {
                 IReadOnlyList<QualifyingLapRecord> qualifyingLaps = laps
-                    .Where(lap => lap.LapMilliseconds.HasValue)
                     .Select((lap, index) => new QualifyingLapRecord(
                         index + 1,
-                        lap.LapMilliseconds!.Value,
+                        lap.FastestLapEligible ? lap.LapMilliseconds : null,
                         (int)Math.Min(
                             unchecked(lap.TimestampMilliseconds - _startedAt),
                             int.MaxValue)))
                     .ToArray();
-                int? bestLap = qualifyingLaps.Count == 0
-                    ? null
-                    : qualifyingLaps.Min(lap => lap.LapMilliseconds);
+                int? bestLap = qualifyingLaps.Min(lap => lap.LapMilliseconds);
                 int elapsedMilliseconds = (int)Math.Min(
                     GetElapsedMillisecondsCore(controllerTimestamp),
                     int.MaxValue);
@@ -241,7 +238,8 @@ namespace YATSS
                 if (result.Distance != null) throw new InvalidOperationException("Qualifying distance is already confirmed.");
                 long lastCrossing = result.Laps.LastOrDefault()?.SessionElapsedMilliseconds ?? 0;
                 int? estimate = DistanceScoring.EstimatePartial(
-                    Math.Min(result.ElapsedMilliseconds, _durationMilliseconds) - lastCrossing, result.Laps.Select(lap => lap.LapMilliseconds));
+                    Math.Min(result.ElapsedMilliseconds, _durationMilliseconds) - lastCrossing,
+                    result.Laps.Select(lap => lap.LapMilliseconds).OfType<int>());
                 _results[^1] = result with { Distance = DistanceScoring.Approve(result.Laps.Count, estimate, partialHundredths, reason) };
             }
         }

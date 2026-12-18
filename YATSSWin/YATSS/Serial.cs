@@ -48,6 +48,7 @@ namespace YATSS
         private string? _diagnosticClearBarrier;
         private string? _diagnosticClearEnd;
         private bool _diagnosticClearSawStatus;
+        private readonly ControllerDiagnosticSensor?[] _postClearSensors = new ControllerDiagnosticSensor?[LapProtocolParser.LaneCount];
         private DateTime _diagnosticClearStartedUtc;
         private volatile bool _firmwareUpdateActive;
         private ControllerIdentity? _controllerIdentity;
@@ -897,6 +898,8 @@ namespace YATSS
         {
             lock (_controlGate)
             {
+                if (_diagnosticClearBarrier != null && DateTime.UtcNow - _diagnosticClearStartedUtc > TimeSpan.FromSeconds(5))
+                    CompleteDiagnosticClear(false);
                 if (_diagnosticsActive && _diagnosticClearBarrier == null) WriteLine("DIAG:STATUS");
             }
         }
@@ -927,6 +930,7 @@ namespace YATSS
                 _diagnosticClearEnd = "YATSS_CLEAR_END_" + nonce;
                 _diagnosticClearBarrier = "ERR:UNKNOWN_COMMAND:" + marker;
                 _diagnosticClearSawStatus = false;
+                Array.Clear(_postClearSensors);
                 _diagnosticClearStartedUtc = DateTime.UtcNow;
                 if (!TryWriteLine(marker))
                     CompleteDiagnosticClear(false);
@@ -939,6 +943,10 @@ namespace YATSS
             _diagnosticClearBarrier = null;
             _diagnosticClearEnd = null;
             DiagnosticReceived?.Invoke(new ControllerDiagnosticClear(succeeded));
+            if (succeeded)
+                foreach (var sensor in _postClearSensors)
+                    if (sensor != null) DiagnosticReceived?.Invoke(sensor);
+            Array.Clear(_postClearSensors);
         }
 
         public void PulseDiagnosticRelay(int laneIndex, int durationMilliseconds = 1000)
@@ -1560,7 +1568,13 @@ namespace YATSS
                             CompleteDiagnosticClear(false);
                         if (_diagnosticClearBarrier != null && _diagnosticClearEnd == null && message.Diagnostic is ControllerDiagnosticStatus)
                             _diagnosticClearSawStatus = true;
-                        if (_diagnosticClearBarrier == null || message.Diagnostic is not ControllerDiagnosticSensor)
+                        if (_diagnosticClearBarrier != null && message.Diagnostic is ControllerDiagnosticSensor sensor)
+                        {
+                            // CLEAR sends STATUS synchronously. Subsequent counters are already
+                            // from the new interval, even if the end marker hasn't arrived.
+                            if (_diagnosticClearSawStatus) _postClearSensors[sensor.LaneIndex] = sensor;
+                        }
+                        else
                             DiagnosticReceived?.Invoke(message.Diagnostic);
                         if (_diagnosticsActive &&
                             message.Diagnostic is ControllerDiagnosticSession
@@ -2038,7 +2052,11 @@ namespace YATSS
             Lane lane = _race.GetLane(laneIndex);
             if (!update.LapMilliseconds.HasValue)
             {
-                _form.UpdateLaneDisplay(laneIndex, lane.getCount(), string.Empty, string.Empty, string.Empty);
+                _form.UpdateLaneDisplay(laneIndex, lane.getCount(), string.Empty,
+                    lane.best_time == int.MaxValue ? string.Empty : FormatSeconds(lane.best_time),
+                    FormatOptionalSeconds(lane.getMedian()));
+                if (update.Kind == LapUpdateKind.MissedFrame)
+                    _form.SetStatusMessage($"Lane {laneIndex + 1}: {update.Detail}");
                 _log.Info($"lane {laneIndex}: count {lane.getCount()}, {update.Detail}");
                 return;
             }
@@ -2057,10 +2075,6 @@ namespace YATSS
             _lapBestSoundPlayer?.Play(lapBestSound);
 
             _log.Info($"lane {laneIndex}: lap {lapSeconds}s, count {lane.getCount()}, {update.Detail}");
-            if (update.Kind == LapUpdateKind.MissedFrame)
-            {
-                _form.SetStatusMessage($"Lane {laneIndex + 1}: {update.Detail}");
-            }
         }
 
         private int? GetCurrentBestLapMilliseconds()
@@ -2152,7 +2166,7 @@ namespace YATSS
             int version = _raceConfigurationVersion;
             int elapsed = Math.Min(result.ElapsedMilliseconds, result.ConfiguredDurationSeconds * 1000);
             int? estimate = DistanceScoring.EstimatePartial(elapsed - (result.Laps.LastOrDefault()?.SessionElapsedMilliseconds ?? 0),
-                result.Laps.Select(lap => lap.LapMilliseconds));
+                result.Laps.Select(lap => lap.LapMilliseconds).OfType<int>());
             _form.ShowDistanceApproval(result.RacerName, result.Laps.Count, estimate, "Qualifying", (partial, reason) =>
             {
                 lock (_controlGate)

@@ -2,24 +2,50 @@
 
 ## Current priorities
 
-Updated October 19, 2026. There are no production installations yet. Implemented
-items below retain their validation gaps; historical demo runs are not a
-substitute for physical sensor/relay testing or validation of newer code.
+Updated December 18, 2026. See the [project review and experiment plan](docs/PROJECT_REVIEW_2026-12-18.md).
+The checklists here take priority over the dated history below. No production
+installation has been reported.
 
-1. Bench-validate normally open relay wiring, pulldowns, boot/reset behavior,
-   watchdog cuts, and control-power loss/restoration before enabling track power.
-2. CI verified for `75528f1`: all seven jobs passed, including Windows/MSVC,
-   Linux native tests and all five board builds. Local MSVC setup is repaired;
-   all 6,722 controller checks pass. Confirm the release commit's workflow too.
-3. Bench-validate controller-loss and active-event recovery on Windows and Wine,
-   including real sensor traffic, remaining time, and pending approvals.
-4. Validate sustained scoring/logging and the shared controller core on both
-   controller families; complete each board's hardware checklist below.
-5. Validate Combined Distance Racing and revisit its working rules with the
-   venue owner. Validate the new ordinary Independent Groups option as well.
-6. Bench-validate the newly implemented archive browser and local UNO Q update
-   helper; defer remote UNO Q flashing and sector timing until the current
-   hardware/scoring/recovery workflows are proven.
+### Before track power
+
+- [ ] Complete the [commissioning checklist](docs/COMMISSIONING_CHECKLIST.md)
+  with the actual relay hardware. Verify normally open wiring, pulldowns, every
+  lane at startup/reset, watchdog, disconnect/reconnect, control-power loss
+  and restoration, sustained operation and independent protection.
+
+### Timing and reliability
+
+- [x] Count one valid crossing after a sequence gap without timing the interval.
+  Preserve qualifying distance and Lap Finish outcomes. Cover exports in schema 5.
+- [x] Preserve cumulative diagnostic reports between CLEAR status and the end
+  marker. Cover stale frames, quiet lanes, coalescing and rejection in TCP tests.
+- [x] Detect C3 GPIO hold errors at startup and mode change. Block output until
+  restart and test all four hold operations with a fake driver.
+- [ ] Verify those fixes on physical hardware. Compare diagnostic counts to the
+  serial log and independent capture across a clear.
+- [ ] Run Nano D2 filter off/on and pin-swap comparisons at 60 ms. Check
+  GPIO5 readback after interrupt setup. Keep the default off pending evidence.
+- [ ] Repeat Georgena's successful Wine soak without CPU pinning, then isolate
+  each GC option. Record failures and successes in [validation](docs/SOFTWARE_VALIDATION.md).
+- [ ] Sustain real sensor traffic and logging on Windows and Wine. Exercise
+  controller loss, process recovery, remaining time and pending approvals.
+
+### Next beta and acceptance
+
+- [ ] Rebuild relevant sketches locally after Arduino updates, record versions
+  and compare with pinned CI. Add a filter-enabled Nano CI build alongside the default.
+- [ ] Run the full 14-suite packaged regression on Windows and ARM64 Wine.
+  Verify the release commit independently. [CI run 46539733863](https://github.com/tekrantz57/YATSS/actions/runs/46539733863)
+  passed on `ef85cbd` before these fixes, with seven firmware targets.
+- [ ] Validate UNO Q boot/restart, failed updates, firmware recovery, Windows
+  installer upgrades, native ARM64 installation and archive restoration.
+- [ ] Review Combined Distance rules with the venue owner. Exercise uneven
+  Independent Groups, Lap Finish, corrections, reruns and reports at the track.
+- [ ] Review known limitations, merge tested changes and prepare the next beta.
+  Defer new boards, sectors, remote UNO Q flashing and expanded formats until
+  commissioning and recovery are proven. Retain installer signing as follow-up.
+
+## Detailed history and board checklists
 
 ## Packaged Software Regression
 

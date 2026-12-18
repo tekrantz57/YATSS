@@ -182,7 +182,8 @@ namespace YATSS
                 string laneStyle = GetLaneCellStyle(report, result.LaneIndex);
                 string lapHistory = result.Laps.Count == 0
                     ? "No valid laps"
-                    : string.Join(", ", result.Laps.Select(lap => FormatLap(lap.LapMilliseconds)));
+                    : string.Join(", ", result.Laps.Select(lap =>
+                        lap.LapMilliseconds.HasValue ? FormatLap(lap.LapMilliseconds) : "Untimed"));
                 string session = result.ConfiguredDurationSeconds > 0
                     ? $"{result.ElapsedMilliseconds / 1000.0:0.0}s / {result.ConfiguredDurationSeconds}s"
                     : string.Empty;

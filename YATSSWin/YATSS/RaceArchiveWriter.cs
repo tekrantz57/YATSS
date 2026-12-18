@@ -29,7 +29,7 @@ namespace YATSS
 
     public static class RaceArchiveWriter
     {
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
         internal static string FileBaseName(RaceFormat format, DateTime createdLocal, Guid? eventId = null) =>
             $"{(format switch { RaceFormat.CombinedDistance => "CombinedDistance", RaceFormat.LapFinish => "LapFinish", _ => "HeatRace" })}_{createdLocal:yyyyMMdd_HHmmss}" +
             (eventId.HasValue ? $"_{eventId.Value:N}" : "");
@@ -258,7 +258,7 @@ namespace YATSS
                         lap.LapNumber,
                         lap.LapMilliseconds,
                         lap.SessionElapsedMilliseconds,
-                        result.BestLapMilliseconds == lap.LapMilliseconds);
+                        lap.LapMilliseconds.HasValue && result.BestLapMilliseconds == lap.LapMilliseconds);
                 }
             }
 

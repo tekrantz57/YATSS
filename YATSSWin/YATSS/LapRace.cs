@@ -50,6 +50,7 @@ namespace YATSS
             public uint? LastRawTimestamp { get; set; }
             public uint? LastSequence { get; set; }
             public int MissedFrames { get; set; }
+            public int PendingMissedFrames { get; set; }
             public bool CountAfterInterruption { get; set; }
             public int RecoveryEpoch { get; set; }
 
@@ -61,6 +62,7 @@ namespace YATSS
                 LastRawTimestamp = null;
                 LastSequence = null;
                 MissedFrames = 0;
+                PendingMissedFrames = 0;
                 CountAfterInterruption = false;
             }
         }
@@ -145,7 +147,6 @@ namespace YATSS
             lock (_gate)
             {
                 LaneRuntime lane = _lanes[edge.LaneIndex];
-                int missedFrames = 0;
 
                 if (lane.LastSequence.HasValue)
                 {
@@ -162,8 +163,10 @@ namespace YATSS
 
                     if (sequenceDelta > 1)
                     {
-                        missedFrames = (int)sequenceDelta - 1;
+                        int missedFrames = (int)sequenceDelta - 1;
                         lane.MissedFrames += missedFrames;
+                        // A rejected edge must not make the next interval look continuous.
+                        lane.PendingMissedFrames += missedFrames;
                     }
                 }
 
@@ -191,6 +194,7 @@ namespace YATSS
 
                 if (!lane.LastAcceptedTimestamp.HasValue)
                 {
+                    lane.PendingMissedFrames = 0;
                     lane.LastAcceptedTimestamp = edge.TimestampMillis;
                     if (lane.CountAfterInterruption)
                     {
@@ -230,21 +234,30 @@ namespace YATSS
 
                 if (elapsed > _options.MaxLapMilliseconds || elapsed > int.MaxValue)
                 {
+                    lane.PendingMissedFrames = 0;
                     lane.LastAcceptedTimestamp = edge.TimestampMillis;
                     return new LapUpdate(LapUpdateKind.Invalid, edge.LaneIndex, null, lane.MissedFrames, $"ignored implausible {elapsed} ms lap and reset baseline");
                 }
 
                 int lapMilliseconds = (int)elapsed;
                 lane.LastAcceptedTimestamp = edge.TimestampMillis;
+                if (lane.PendingMissedFrames != 0)
+                {
+                    int gap = lane.PendingMissedFrames;
+                    lane.PendingMissedFrames = 0;
+                    lane.Stats.AddLapCountOnly(edge.TimestampMillis);
+                    return new LapUpdate(LapUpdateKind.MissedFrame, edge.LaneIndex, null, lane.MissedFrames,
+                        $"counted crossing after {gap} missed frame(s), excluded from lap timing");
+                }
                 int previousBest = lane.Stats.best_time;
                 lane.Stats.AddLap(lapMilliseconds, fastestLapEligible, edge.TimestampMillis);
 
                 return new LapUpdate(
-                    missedFrames > 0 ? LapUpdateKind.MissedFrame : LapUpdateKind.Counted,
+                    LapUpdateKind.Counted,
                     edge.LaneIndex,
                     lapMilliseconds,
                     lane.MissedFrames,
-                    GetCountedDetail(missedFrames, fastestLapEligible),
+                    fastestLapEligible ? "counted lap" : "counted lap; fastest lap unchanged",
                     fastestLapEligible,
                     fastestLapEligible &&
                         previousBest != int.MaxValue &&
@@ -311,6 +324,7 @@ namespace YATSS
                     _lanes[i].LastRawTimestamp = null;
                     _lanes[i].LastSequence = null;
                     _lanes[i].MissedFrames = 0;
+                    _lanes[i].PendingMissedFrames = 0;
                     _lanes[i].CountAfterInterruption = false;
                 }
             }
@@ -320,7 +334,11 @@ namespace YATSS
         {
             lock (_gate)
             {
-                foreach (LaneRuntime lane in _lanes) lane.LastAcceptedTimestamp = timestamp;
+                foreach (LaneRuntime lane in _lanes)
+                {
+                    lane.PendingMissedFrames = 0;
+                    lane.LastAcceptedTimestamp = timestamp;
+                }
             }
         }
 
@@ -331,6 +349,7 @@ namespace YATSS
                 foreach (LaneRuntime lane in _lanes)
                 {
                     lane.LastAcceptedTimestamp = lane.LastRawTimestamp = lane.LastSequence = null;
+                    lane.PendingMissedFrames = 0;
                     lane.CountAfterInterruption = false;
                 }
             }
@@ -343,17 +362,12 @@ namespace YATSS
                 foreach (LaneRuntime lane in _lanes)
                 {
                     lane.CountAfterInterruption |= lane.LastAcceptedTimestamp.HasValue;
+                    lane.PendingMissedFrames = 0;
                     lane.LastAcceptedTimestamp = null;
                     lane.LastRawTimestamp = null;
                     lane.LastSequence = null;
                 }
             }
-        }
-
-        private static string GetCountedDetail(int missedFrames, bool fastestLapEligible)
-        {
-            string detail = missedFrames > 0 ? $"counted lap after {missedFrames} missed frame(s)" : "counted lap";
-            return fastestLapEligible ? detail : $"{detail}; fastest lap unchanged";
         }
 
         public double CalculateMilesPerHour(int lapMilliseconds)

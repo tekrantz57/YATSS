@@ -1,7 +1,9 @@
 #pragma once
 
+#ifndef YATSS_C3_HOST_TEST
 #include <driver/gpio.h>
 #include <driver/rmt_tx.h>
+#endif
 #include "RmtPulseTrain.h"
 #include "ManualLevel.h"
 
@@ -15,7 +17,7 @@ class C3RmtOutput {
   void set(uint8_t channel, bool blocked) { output_.set(channel, blocked); }
 
   bool prepare(const DragPulse::PulsePlan& plan, uint8_t channel) {
-    if (!manualLevel_.healthy()) return false;
+    if (holdFault_ || !manualLevel_.healthy()) return false;
     if (prepared_ && (pins_[channel] != pin_ || plan.idleHigh != idleHigh_)) return false;
     pin_ = pins_[channel];
     idleHigh_ = plan.idleHigh;
@@ -30,7 +32,7 @@ class C3RmtOutput {
     if (prepared_) return enabled_;
     prepared_ = true;
     // Initial peripheral handoff must be performed with the receiver disconnected.
-    if (gpio_hold_en(static_cast<gpio_num_t>(pin_)) != ESP_OK) return false;
+    if (!setHold(true)) return false;
     rmt_tx_channel_config_t cfg = {};
     cfg.gpio_num = static_cast<gpio_num_t>(pin_);
     cfg.clk_src = RMT_CLK_SRC_DEFAULT;
@@ -45,13 +47,12 @@ class C3RmtOutput {
     callbacks.on_trans_done = onDone;
     if (rmt_tx_register_event_callbacks(channel_, &callbacks, this) != ESP_OK) return false;
     if (rmt_enable(channel_) != ESP_OK) return false;
-    enabled_ = true;
-    gpio_hold_dis(static_cast<gpio_num_t>(pin_));
-    return true;
+    enabled_ = setHold(false);
+    return enabled_;
   }
 
   bool fire() {
-    if (!manualLevel_.healthy()) return false;
+    if (!enabled_ || holdFault_ || !manualLevel_.healthy()) return false;
     // Clear before submitting: a short transmission can complete before
     // rmt_transmit returns. The ISR only sets this flag and never logs.
     portENTER_CRITICAL(&completionMux_);
@@ -70,7 +71,7 @@ class C3RmtOutput {
   }
 
   bool setLevel(bool high) {
-    if (!prepared_ || !enabled_) return false;
+    if (holdFault_ || !prepared_ || !enabled_) return false;
     return manualLevel_.set(high,
       [&](rmt_symbol_word_t* symbol) {
         rmt_transmit_config_t cfg = {};
@@ -82,7 +83,7 @@ class C3RmtOutput {
   }
 
   void release() {
-    if (!prepared_ || !manualLevel_.healthy()) return;
+    if (holdFault_ || !prepared_ || !manualLevel_.healthy()) return;
     // Retain the RMT pin routing between runs. Only an interrupted transaction
     // needs cancellation; its partial pulse cannot be counted reliably.
     if (enabled_ && !done()) {
@@ -93,9 +94,9 @@ class C3RmtOutput {
   }
 
   bool shutdown() {
-    if (!manualLevel_.healthy()) return false;
+    if (holdFault_ || !manualLevel_.healthy()) return false;
     if (!prepared_) return true;
-    gpio_hold_en(static_cast<gpio_num_t>(pin_));
+    if (!setHold(true)) return false;
     if (enabled_) rmt_disable(channel_);
     if (channel_) rmt_del_channel(channel_);
     if (encoder_) rmt_del_encoder(encoder_);
@@ -104,11 +105,22 @@ class C3RmtOutput {
     encoder_ = nullptr;
     pinMode(pin_, OUTPUT);
     digitalWrite(pin_, idleHigh_ ? HIGH : LOW);
-    gpio_hold_dis(static_cast<gpio_num_t>(pin_));
-    return true;
+    return setHold(false);
   }
 
  private:
+  bool setHold(bool hold) {
+    const auto gpio = static_cast<gpio_num_t>(pin_);
+    const auto error = hold ? gpio_hold_en(gpio) : gpio_hold_dis(gpio);
+    if (error == ESP_OK) return true;
+    // Pin ownership is uncertain. No retries or further output until restart.
+    holdFault_ = true;
+    Serial.printf("GPIO%u gpio_hold_%s failed (%d): disconnect signal and restart fixture\n",
+                  unsigned(pin_), hold ? "en" : "dis", int(error));
+    return false;
+  }
+
+  bool holdFault_ = false;
   static bool IRAM_ATTR onDone(rmt_channel_handle_t, const rmt_tx_done_event_data_t*, void* context) {
     auto* self = static_cast<C3RmtOutput*>(context);
     portENTER_CRITICAL_ISR(&self->completionMux_);

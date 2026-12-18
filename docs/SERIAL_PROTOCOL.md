@@ -62,6 +62,12 @@ sequence is per lane and is used by Windows to detect stale frames after a
 controller reset. The timestamp is the controller `millis()` value captured in
 the interrupt.
 
+On a forward sequence gap, Windows keeps the missing-frame count. The next
+otherwise valid crossing counts once and establishes a fresh timing baseline.
+No missing laps are inferred. The interval is untimed, including for qualifying
+and fastest-lap selection. Rejected short edges cannot erase a pending gap.
+An implausibly long interval still resets the baseline without adding a lap.
+
 ```text
 ERR:QUEUE_FULL:<dropped-count>*XX
 ERR:BAD_CHECKSUM*XX
@@ -186,7 +192,15 @@ power; the controller restores the previous power mask when the pulse expires.
 Only one relay pulse can run at a time. Any explicit track-power command cancels
 an active pulse and becomes authoritative, preventing a delayed restoration.
 
-Windows sends `DIAG:STATUS` once per second as the session keepalive. The
+Windows brackets `DIAG:CLEAR` with unique echoed command markers and pauses
+status polling during the exchange. The controller sends the clear's
+`DIAG:STATUS` response synchronously before it can emit new sensor reports.
+Windows drops earlier sensor reports, buffers the latest cumulative report per
+lane after that status, then publishes clear success followed by the buffered
+reports on receiving the matching ending marker. Failure or timeout leaves the
+clear unconfirmed. No protocol or ISR change is required.
+
+Outside a clear, Windows sends `DIAG:STATUS` once per second as the session keepalive. The
 controller stops diagnostics after five seconds without a diagnostic command,
 restores any active relay pulse, and returns sensor interrupts to normal lap
 timing mode.

@@ -367,10 +367,11 @@ progress. A lost connection, rejected clear, or timeout is reported as
 unconfirmed; retry rather than assuming the counters were reset. The app uses
 unique echoed unknown-command markers around the existing protocol-5 clear and
 status acknowledgement, without changing controller firmware or sensor timing.
-Known limitation: a sensor report generated after the controller clears its
-counters but before the ending marker arrives is also suppressed. If no later
-event occurs, the display can remain at zero despite a post-clear event. Use the
-raw serial log to inspect those frames during diagnostic experiments.
+Reports before the clear's status acknowledgement are discarded. Between that
+status and the ending marker, Windows retains the latest cumulative report for
+each lane. On success it resets the display and applies those reports, even if
+the lane then goes quiet. An unconfirmed clear discards the buffered reports.
+Use the serial log to inspect individual frames during diagnostic experiments.
 
 ## Track Power
 

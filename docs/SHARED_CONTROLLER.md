@@ -72,8 +72,8 @@ outside diagnostics. Pin maps and relay polarity have not changed.
   read in the CHANGE handler, without comparing it to the prior reading, so the
   count alone does not prove distinct physical transitions. Counts are retained
   in the controller across coalesced updates, but diagnostics are not a full
-  raw-transition archive. Windows can suppress a post-clear report while the
-  clear barrier is pending; see the Windows README for that limitation.
+  raw-transition archive. Windows retains one cumulative report per lane after
+  the clear status and publishes it after the ending marker confirms the clear.
 - Entering/leaving diagnostics flushes pending race edges and clears timing
   baselines, so events cannot cross mode boundaries. A timestamp of zero is a
   valid debounce baseline. Unsigned 32-bit arithmetic handles clock wrap.

@@ -42,6 +42,13 @@ internal static class LapFinishTests
             catch (ArgumentException) { rejected = true; }
             Check(rejected, "invalid or duplicate entrants rejected");
         }
+        var gapHeat = Create(1);
+        LapRace gapRace = new();
+        gapHeat.Start(1000);
+        Cross(gapHeat, gapRace, 0, 1, 2000);
+        Check(Cross(gapHeat, gapRace, 0, 3, 5000) is { Kind: LapUpdateKind.MissedFrame, LapMilliseconds: null } &&
+            gapHeat.State == HeatRaceState.Complete && gapRace.GetLaneSnapshots()[0].BestLapMilliseconds == null,
+            "an observed target crossing after a gap finishes without creating a fastest lap");
         HeatRaceController heat = Create(); LapRace race = new();
         Check(heat.TotalHeats == 1 && !heat.HasMoreHeats && !heat.StartsAtLine, "one race without seeded first lap");
         heat.Start(1000);
@@ -118,7 +125,7 @@ internal static class LapFinishTests
         var files = RaceArchiveWriter.Write(report, directory);
         using var json = JsonDocument.Parse(File.ReadAllText(files.Json!));
         var exported = json.RootElement.GetProperty("race");
-        Check(json.RootElement.GetProperty("schemaVersion").GetInt32() == 4 && exported.GetProperty("format").GetString() == "LapFinish" &&
+        Check(json.RootElement.GetProperty("schemaVersion").GetInt32() == RaceArchiveWriter.CurrentSchemaVersion && exported.GetProperty("format").GetString() == "LapFinish" &&
             exported.GetProperty("lapFinish").GetProperty("elapsedMilliseconds").GetInt64() == 6500 &&
             exported.GetProperty("lapFinishStandings")[0].GetProperty("winner").GetBoolean(), "JSON has explicit outcome and ordered standings");
         string html = File.ReadAllText(files.Html);
