@@ -1,17 +1,23 @@
-// Pico 2 W adapter. Edit Controller/YatssController.h for common behavior.
+// Pico 2 W and Radxa X4 adapter. Edit Controller/YatssController.h for common behavior.
 #include <Arduino.h>
 #include <hardware/watchdog.h>
 #include <pico/critical_section.h>
 #include <pico/rand.h>
 #include "src/YatssController/YatssController.h"
 
-#if !defined(ARDUINO_RASPBERRY_PI_PICO_2W) || !defined(PICO_RP2350)
-#error "Select Raspberry Pi Pico 2W in the Earle Philhower Arduino-Pico core."
-#endif
-
 const byte LaneCount = 8;
+#if defined(ARDUINO_RASPBERRY_PI_PICO) && PICO_RP2040
+// Original Pico compile target for the X4's onboard RP2040. GP0/1 are not on its header.
+constexpr char BoardProfile[] = "RADXA_X4_RP2040";
+const byte sensorPins[LaneCount] = { 4, 5, 6, 7, 8, 9, 10, 11 };
+const byte trackPowerCutPins[LaneCount] = { 12, 13, 14, 15, 16, 17, 18, 19 };
+#elif defined(ARDUINO_RASPBERRY_PI_PICO_2W) && PICO_RP2350
+constexpr char BoardProfile[] = "RASPBERRY_PI_PICO_2_W";
 const byte sensorPins[LaneCount] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 const byte trackPowerCutPins[LaneCount] = { 8, 9, 10, 11, 12, 13, 14, 15 };
+#else
+#error "Select Raspberry Pi Pico (Radxa X4) or Raspberry Pi Pico 2W in Arduino-Pico."
+#endif
 critical_section_t controllerLock;
 
 struct PicoPlatform {
@@ -22,7 +28,7 @@ struct PicoPlatform {
     return true;
   }
   static uint32_t now() { return millis(); }
-  static const char* profile() { return "RASPBERRY_PI_PICO_2_W"; }
+  static const char* profile() { return BoardProfile; }
   static uint32_t flashBytes() { return PICO_FLASH_SIZE_BYTES; }
   static void lock() { critical_section_enter_blocking(&controllerLock); }
   static void unlock() { critical_section_exit(&controllerLock); }

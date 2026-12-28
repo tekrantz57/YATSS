@@ -1,4 +1,48 @@
-# YATSS Pico 2 W Controller
+# YATSS Pico 2 W and Radxa X4 controllers
+
+## Radxa X4 onboard RP2040 (experimental)
+
+Open `YATSSPico.ino` in Arduino IDE using Earle Philhower's Arduino-Pico
+6.3.1 (installation below). Select **Raspberry Pi Pico** for the X4,
+leave the default USB serial settings, and use Sketch > Export Compiled Binary.
+Selecting **Raspberry Pi Pico 2W** instead builds the original RP2350 wiring.
+The two images are not interchangeable. The X4 profile reports
+`RADXA_X4_RP2040` and the build's configured flash size, not a measured capacity.
+
+```powershell
+arduino-cli compile --fqbn rp2040:rp2040:rpipico --output-dir artifacts/RadxaX4 YATSSPico
+```
+
+Use the [X4 40-pin header numbering](https://docs.radxa.com/en/x/x4/software/gpio),
+not the separate connector numbering or a Pico board diagram.
+
+| Display lane | Sensor GPIO | Header pin | Run output GPIO | Header pin |
+| --- | --- | --- | --- | --- |
+| 1 | GP4 | 7 | GP12 | 31 |
+| 2 | GP5 | 11 | GP13 | 33 |
+| 3 | GP6 | 13 | GP14 | 37 |
+| 4 | GP7 | 29 | GP15 | 35 |
+| 5 | GP8 | 21 | GP16 | 27 |
+| 6 | GP9 | 24 | GP17 | 28 |
+| 7 | GP10 | 23 | GP18 | 26 |
+| 8 | GP11 | 19 | GP19 | 32 |
+
+1. Flashing replaces the onboard RP2040 firmware. Save its original image
+   or obtain a restore image first. Disconnect HATs, relays and track power.
+2. On the running X4 press and release BOOTSEL. Copy only the RP2040 UF2
+   to the new USB drive. It disappears as the controller restarts.
+   See [Radxa flashing instructions](https://docs.radxa.com/en/x/x4/software/flash).
+3. On the X4 select the new USB serial port in YATSS at 115200. Verify
+   the profile and heartbeats. Keep track power disconnected.
+4. In diagnostics briefly connect physical pin 7 to ground pin 9 through
+   a 1 kΩ resistor and release. Look for lane 1 activity only. Inputs are
+   active LOW with internal pull-ups. Use 3.3 V logic only. Outputs are
+   active HIGH driver signals. Never drive relay coils directly.
+
+The shared protocol, interrupts, diagnostics and watchdog are identical.
+The following board-specific instructions refer to Pico 2 W only.
+
+## Raspberry Pi Pico 2 W
 
 Experimental Raspberry Pi Pico 2 W (RP2350, 4 MB flash) adapter, using exactly
 the same `Controller/YatssController.h` and firmware version as ESP32 and UNO Q.

@@ -526,6 +526,24 @@ retained results/logs, failure/timeout reporting and isolated test data. See
   lane rotation, qualifying and individual finishing periods. Do not infer these
   rules from the Australian correspondent's format; confirm before expansion.
 
+## Breakout Racing
+
+- [ ] Add an optional breakout rule to ordinary heat racing. Keep normal
+  scheduling, rotation and track calls. Allow the director to set the
+  breakout time separately from the minimum lap time used to reject false
+  sensor triggers. Offer a separate option to apply breakout to qualifying.
+- [ ] Exempt the first partial lap when cars start partway around the track.
+  Apply the limit to full laps. At a 7.000 s limit, 7.000 counts and 6.999
+  breaks out.
+- [ ] Record every genuine breakout and restart timing at that crossing.
+  Award no lap credit and exclude its time from best and median calculations.
+  Keep false-trigger rejection unchanged. Test consecutive breakouts followed
+  by a legal lap to ensure each interval is timed independently.
+- [ ] Flag breakouts live and show each racer's complete lap history at the
+  end, including each breakout time and a clear status. Show scored laps,
+  breakouts, total laps driven and best legal lap. Preserve the distinction
+  through recovery, archives and HTML, CSV and JSON exports.
+
 ## Future Formula 1-style sector timing
 
 - Consider two optional intermediate sensors per lane, producing three sector
