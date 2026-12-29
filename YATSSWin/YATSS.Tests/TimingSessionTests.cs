@@ -14,6 +14,20 @@ internal static class TimingSessionTests
 
     internal static void Run()
     {
+        foreach (var (profile, bytes, pins) in new[]
+        {
+            ("RASPBERRY_PI_PICO", 2097152, "sensors GP0-GP7, run outputs GP8-GP15"),
+            ("RASPBERRY_PI_PICO_2_W", 4194304, "sensors GP0-GP7, run outputs GP8-GP15"),
+            ("RADXA_X4_RP2040", 2097152, "sensors GP4-GP11, run outputs GP12-GP19")
+        })
+        {
+            var hello = Frame($"HELLO:YATSSMC:5:8:{profile}:test:{bytes}");
+            Check(new ControllerTimingSession().Observe(hello) == TimingSessionFrame.Established &&
+                hello.ControllerIdentity?.BoardProfile == profile && hello.ControllerIdentity.FlashCapacityBytes == bytes,
+                $"{profile} establishes an eight-lane session");
+            string about = HelpSupport.VersionInformation("test", hello.ControllerIdentity, false);
+            Check(about.Contains(profile) && about.Contains(pins), $"{profile} reports expected wiring");
+        }
         Check(Hello().ControllerIdentity is { ProtocolVersion: 5, SessionId: A, FlashCapacityBytes: 2097152 }, "identity carries session and capacity");
         Check(Frame("EDGE:0:3:1200").Edge is { LaneIndex: 0, Sequence: 3, TimestampMillis: 1200 } &&
             Frame("EDGE:0:3:1200").SessionId == A, "edge retains lane, sequence, timestamp, and session");

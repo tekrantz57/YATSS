@@ -79,6 +79,15 @@ jobs:
             core: arduino:zephyr@0.90.0
             fqbn: arduino:zephyr:unoq
             sketch: YATSSUnoQ/sketch
+          - name: Pico 1
+            core: rp2040:rp2040@6.3.1
+            fqbn: rp2040:rp2040:rpipico
+            sketch: YATSSPico
+          - name: Radxa X4
+            core: rp2040:rp2040@6.3.1
+            fqbn: rp2040:rp2040:rpipico
+            sketch: YATSSPico
+            radxa: true
           - name: Pico 2 W
             core: rp2040:rp2040@6.3.1
             fqbn: rp2040:rp2040:rpipico2w
@@ -100,4 +109,9 @@ jobs:
         if: matrix.board.name == 'UNO Q'
         run: arduino-cli lib install Arduino_RouterBridge@0.4.3
       - name: Compile controller
-        run: arduino-cli compile --fqbn '${{ matrix.board.fqbn }}' '${{ matrix.board.sketch }}'
+        run: |
+          flags=()
+          if [[ '${{ matrix.board.radxa }}' == 'true' ]]; then
+            flags+=(--build-property compiler.cpp.extra_flags=-DYATSS_RADXA_X4=1)
+          fi
+          arduino-cli compile --fqbn '${{ matrix.board.fqbn }}' "${flags[@]}" '${{ matrix.board.sketch }}'

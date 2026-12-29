@@ -1,16 +1,53 @@
-# YATSS Pico 2 W and Radxa X4 controllers
+# YATSS Pico 1, Pico 2 W and Radxa X4 controllers
+
+**Existing X4 users:** the original Pico target now defaults to standalone
+Pico 1 wiring. Always enable the X4 flag when rebuilding for the Radxa.
+Both RP2040 boards accept the same UF2 family. Check the profile before wiring.
+
+| Hardware | Arduino-Pico 6.3.1 board | YATSS_RADXA_X4 | Firmware profile |
+| --- | --- | --- | --- |
+| Standalone Pico 1 | Raspberry Pi Pico | 0 (default) | RASPBERRY_PI_PICO |
+| Standalone Pico 2 W | Raspberry Pi Pico 2W | 0 (default) | RASPBERRY_PI_PICO_2_W |
+| Radxa X4 | Raspberry Pi Pico | 1 | RADXA_X4_RP2040 |
+
+## Standalone Pico 1 (RP2040)
+
+Open `YATSSPico.ino`, select **Raspberry Pi Pico** in Earle Philhower's core
+and use the default 2 MB flash and USB settings. Export the compiled binary
+or build from the repository root with the following command.
+
+```powershell
+./tools/Build-PicoFirmware.ps1 -Target Pico1
+```
+
+With external wiring disconnected, hold BOOTSEL while plugging in the USB
+data cable. Release BOOTSEL and copy `artifacts/Pico1/YATSS-Pico-1-RP2040.uf2`
+to the Pico's RPI-RP2 drive. Flashing replaces existing firmware. After reboot
+select the USB COM port in YATSS at 115200. Under Help > About YATSS verify
+`RASPBERRY_PI_PICO` and the [standalone pin map](#pin-map). The reported
+identity describes the firmware, not a physical board detection test.
+
+With track power and relay hardware disconnected, try lane 1 in diagnostics.
+Briefly connect GP0 (physical pin 1) through 1 kOhm to ground (pin 3)
+and release. Check for activity only on the first lane.
+
+Both PowerShell tools accept `-Target Pico1`, `Pico2W` (default) or `RadxaX4`.
+The builder also accepts `-Target All`. For the optional off-only check, close
+YATSS and run `./tools/Test-PicoConnection.ps1 -Port COM7 -Target Pico1`
+with the actual port. It checks the selected profile and configured capacity.
 
 ## Radxa X4 onboard RP2040 (experimental)
 
-Open `YATSSPico.ino` in Arduino IDE using Earle Philhower's Arduino-Pico
-6.3.1 (installation below). Select **Raspberry Pi Pico** for the X4,
-leave the default USB serial settings, and use Sketch > Export Compiled Binary.
+Prefer `./tools/Build-PicoFirmware.ps1 -Target RadxaX4`. In Arduino IDE use a
+separate sketch copy, select **Raspberry Pi Pico** and change
+`#define YATSS_RADXA_X4 0` to `#define YATSS_RADXA_X4 1` in that copy.
+Leave the default USB serial settings and use Sketch > Export Compiled Binary.
 Selecting **Raspberry Pi Pico 2W** instead builds the original RP2350 wiring.
 The two images are not interchangeable. The X4 profile reports
 `RADXA_X4_RP2040` and the build's configured flash size, not a measured capacity.
 
 ```powershell
-arduino-cli compile --fqbn rp2040:rp2040:rpipico --output-dir artifacts/RadxaX4 YATSSPico
+arduino-cli compile --fqbn rp2040:rp2040:rpipico --build-property compiler.cpp.extra_flags=-DYATSS_RADXA_X4=1 --output-dir artifacts/RadxaX4 YATSSPico
 ```
 
 Use the [X4 40-pin header numbering](https://docs.radxa.com/en/x/x4/software/gpio),
@@ -116,10 +153,12 @@ checksums, heartbeats and OFF acknowledgement. It sends only PING, KEEPALIVE
 and power-OFF commands, never energizing commands. This is not a GPIO test.
 
 In-app Pico firmware updates and bundled Pico firmware packages are **not**
-implemented. Use BOOTSEL/UF2 or Arduino IDE/CLI for now. Original Pico/RP2040,
-non-W Pico 2 and third-party RP2350 boards are not this adapter's declared target.
+implemented. Use BOOTSEL/UF2 or Arduino IDE/CLI for now. Non-W Pico 2 and
+third-party RP2350 boards are outside the current targets.
 
 ## Pin Map
+
+This table applies to standalone Pico 1 and Pico 2 W only.
 
 GP numbers below are GPIO identifiers, not physical header pin numbers. Hold
 the board component-side up, USB connector at the top; verify against the

@@ -4,7 +4,7 @@
 
 YATSS is an open-source slot-car lap timing and race-control system. A Windows
 race board handles lap scoring, qualifying, heat rotation, reports, backups,
-and operator workflow. An ESP32, an experimental Pico 2 W or the integrated UNO Q microcontroller
+and operator workflow. An ESP32, Pico 1, Pico 2 W, Radxa X4 RP2040 or UNO Q microcontroller
 timestamps sensor edges and controls up to eight lane-power relays.
 
 > **Have a different microcontroller?** The supported-board list is a starting
@@ -123,8 +123,8 @@ require director review. Practice sessions are not journaled.
 
 ## Architecture
 
-Experimental controller addition in development source: [Pico 2 W USB
-adapter](YATSSPico/README.md), reusing the existing shared controller core.
+The experimental [Pico 1, Pico 2 W and Radxa X4 USB adapter](YATSSPico/README.md)
+reuses the shared controller core. The X4 requires a separate build flag.
 IDE/CLI/UF2 builds are supported; in-app Pico flashing and physical acceptance
 are not yet complete. This is not included in the current release downloads.
 

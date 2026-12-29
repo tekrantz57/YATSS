@@ -1,4 +1,4 @@
-// Pico 2 W and Radxa X4 adapter. Edit Controller/YatssController.h for common behavior.
+// Pico 1, Pico 2 W and Radxa X4. Edit Controller/YatssController.h for common behavior.
 #include <Arduino.h>
 #include <hardware/watchdog.h>
 #include <pico/critical_section.h>
@@ -6,17 +6,27 @@
 #include "src/YatssController/YatssController.h"
 
 const byte LaneCount = 8;
-#if defined(ARDUINO_RASPBERRY_PI_PICO) && PICO_RP2040
+#ifndef YATSS_RADXA_X4
+#define YATSS_RADXA_X4 0
+#endif
+#if YATSS_RADXA_X4
+#if !defined(ARDUINO_RASPBERRY_PI_PICO) || !PICO_RP2040
+#error "Radxa X4 requires the original Raspberry Pi Pico RP2040 target."
+#endif
 // Original Pico compile target for the X4's onboard RP2040. GP0/1 are not on its header.
 constexpr char BoardProfile[] = "RADXA_X4_RP2040";
 const byte sensorPins[LaneCount] = { 4, 5, 6, 7, 8, 9, 10, 11 };
 const byte trackPowerCutPins[LaneCount] = { 12, 13, 14, 15, 16, 17, 18, 19 };
+#else
+#if defined(ARDUINO_RASPBERRY_PI_PICO) && PICO_RP2040
+constexpr char BoardProfile[] = "RASPBERRY_PI_PICO";
 #elif defined(ARDUINO_RASPBERRY_PI_PICO_2W) && PICO_RP2350
 constexpr char BoardProfile[] = "RASPBERRY_PI_PICO_2_W";
+#else
+#error "Select Raspberry Pi Pico or Raspberry Pi Pico 2W in Arduino-Pico."
+#endif
 const byte sensorPins[LaneCount] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 const byte trackPowerCutPins[LaneCount] = { 8, 9, 10, 11, 12, 13, 14, 15 };
-#else
-#error "Select Raspberry Pi Pico (Radxa X4) or Raspberry Pi Pico 2W in Arduino-Pico."
 #endif
 critical_section_t controllerLock;
 

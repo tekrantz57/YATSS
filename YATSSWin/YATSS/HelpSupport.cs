@@ -55,7 +55,15 @@ internal static class HelpSupport
         $"Architecture: OS {RuntimeInformation.OSArchitecture}, app {RuntimeInformation.ProcessArchitecture}\n" +
         $"Runtime: {RuntimeInformation.FrameworkDescription}\nSimulated lap input: {(demo ? "Yes" : "No")}\n" +
         "Controller identity (not a live readiness check): " + (controller == null ? "Not identified" :
-            $"{controller.BoardProfile}, firmware {controller.FirmwareVersion}, protocol {controller.ProtocolVersion}, {controller.LaneCount} lanes");
+            $"{controller.BoardProfile}, firmware {controller.FirmwareVersion}, protocol {controller.ProtocolVersion}, {controller.LaneCount} lanes" +
+            (controller.BoardProfile switch
+            {
+                "RASPBERRY_PI_PICO" or "RASPBERRY_PI_PICO_2_W" =>
+                    "\nFirmware pin map: sensors GP0-GP7, run outputs GP8-GP15",
+                "RADXA_X4_RP2040" =>
+                    "\nFirmware pin map: sensors GP4-GP11, run outputs GP12-GP19",
+                _ => string.Empty
+            }));
 
     internal static void OpenWeb(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 

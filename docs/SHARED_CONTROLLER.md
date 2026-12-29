@@ -37,9 +37,11 @@ and [Zephyr's random API](https://docs.zephyrproject.org/latest/doxygen/html/gro
 The installed UNO Q core's configuration also enables the STM32 entropy driver
 and hardware-backed CSPRNG; compilation verifies the API is available to sketches.
 
-`YATSSPico/YATSSPico.ino` is the experimental Pico 2 W adapter: GP0-GP7 sensors,
-GP8-GP15 power-driver outputs, USB serial, SDK critical sections, SDK random
-session IDs and RP2350 reboot. It reuses the same core with a 32-slot queue;
+`YATSSPico/YATSSPico.ino` supports Pico 1 and Pico 2 W with GP0-GP7 sensors
+and GP8-GP15 power-driver outputs. Radxa X4 uses the Pico 1 target with
+`YATSS_RADXA_X4=1` for GP4-GP11 sensors and GP12-GP19 outputs. All use USB
+serial, SDK critical sections, random session IDs and watchdog reboot.
+The adapter reuses the same core with a 32-slot queue;
 capture is FALLING normally and CHANGE during diagnostics, timestamped in ISR.
 Only core 0 runs application code. See [Pico setup](../YATSSPico/README.md).
 
